@@ -162,88 +162,43 @@ docker compose down -v
 
 ## 三、阿里云部署指南
 
-### 3.1 购买资源
+> 完整版部署文档请查看：**[docs/阿里云部署指南.md](docs/阿里云部署指南.md)**
+>
+> 包含：资源选购、安全组、RDS/Redis 配置、Nginx + HTTPS、域名 DNS、自动备份、故障排查、成本估算、一键部署脚本。
 
-| 产品 | 推荐规格 | 用途 |
-|------|---------|------|
-| ECS 云服务器 | 2核4G, CentOS 7.9 / Alibaba Cloud Linux 3 | 运行应用 |
-| RDS MySQL | 1核2G, MySQL 8.0 | 数据库（生产推荐） |
-| Redis | 1G 标准版 | 缓存（生产推荐） |
+### 快速部署（3 步上手）
 
-> 测试/小规模使用可直接在 ECS 上用 Docker 运行 MySQL + Redis，无需单独购买 RDS/Redis。
+**第 1 步：ECS 初始化**
 
-### 3.2 安全组配置
-
-在阿里云控制台 → ECS → 安全组中添加入方向规则：
-
-| 端口 | 协议 | 来源 | 说明 |
-|------|------|------|------|
-| 22 | TCP | 你的IP | SSH 远程管理 |
-| 8080 | TCP | 0.0.0.0/0 | 应用访问端口 |
-
-> 生产环境建议仅开放 80/443 并通过 Nginx 反向代理到 8080。
-
-### 3.3 服务器环境初始化
+将 `docs/init-server.sh` 上传到 ECS 并执行：
 
 ```bash
-# 连接到 ECS
-ssh root@<你的ECS公网IP>
-
-# 安装 Docker
-curl -fsSL https://get.docker.com | bash
-systemctl enable docker
-systemctl start docker
-
-# 安装 Docker Compose（如未自带）
-curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-chmod +x /usr/local/bin/docker-compose
+scp docs/init-server.sh root@<ECS_IP>:/opt/
+ssh root@<ECS_IP>
+cd /opt && chmod +x init-server.sh && ./init-server.sh
 ```
 
-### 3.4 上传项目并启动
+该脚本自动完成：系统更新、Docker + Docker Compose 安装、Nginx 安装、备份脚本创建。
+
+**第 2 步：上传项目并启动**
 
 ```bash
-# 在服务器上
-mkdir -p /opt/mrs
+# 从本地上传项目
+rsync -avz --exclude 'mrs-admin/node_modules' --exclude 'mrs-admin/dist' \
+           --exclude 'target' --exclude '.git' \
+           ./ root@<ECS_IP>:/opt/mrs/
+
+# SSH 到 ECS，启动服务
+ssh root@<ECS_IP>
 cd /opt/mrs
-
-# 上传项目文件（从本地执行）
-# scp -r ./* root@<ECS_IP>:/opt/mrs/
-
-# 如果用 RDS + 云 Redis，修改 docker-compose.yml：
-#   1. 删除 mysql 和 redis 服务定义
-#   2. 修改 app 服务的环境变量指向 RDS/Redis 地址
-
-# 启动
 docker compose up -d --build
 ```
 
-### 3.5 配置 Nginx 反向代理（可选）
+**第 3 步：访问**
 
-```bash
-# 安装 Nginx
-yum install -y nginx    # CentOS
-apt install -y nginx    # Ubuntu
+浏览器打开 `http://<ECS_IP>:8080`，使用 `13800000000` / `admin123` 登录。
 
-# 配置
-cat > /etc/nginx/conf.d/mrs.conf << 'EOF'
-server {
-    listen 80;
-    server_name your-domain.com;  # 替换为你的域名
-
-    client_max_body_size 20m;
-
-    location / {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
-}
-EOF
-
-systemctl enable nginx
-systemctl start nginx
-```
+> 配置域名 + HTTPS 等高级操作，详见 [完整部署指南](docs/阿里云部署指南.md)。
 
 ---
 
