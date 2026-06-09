@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS `member_coupon` (
 
 -- 插入默认管理员账号 (密码: admin123)
 INSERT INTO `member` (`card_no`, `name`, `phone`, `password`, `level`, `status`)
-VALUES ('MRS20260001', '系统管理员', '13800000000', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBpwYSCKz4HnVu', 3, 1);
+VALUES ('MRS20260001', '系统管理员', '15021040494', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBpwYSCKz4HnVu', 3, 1);
 
 -- 插入默认商品分类
 INSERT INTO `product_category` (`name`, `sort`) VALUES ('粮食', 1), ('零食', 2), ('玩具', 3), ('用品', 4), ('药品', 5);
